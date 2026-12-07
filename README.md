@@ -115,6 +115,17 @@ donorshift run --input examples/data/synthetic_sc_counts.csv \
   --output results/lodo --models logreg random_forest --top-genes 48
 ```
 
+## Finding recurring classification errors
+
+A high accuracy can hide a systematic error between two cell types. The LODO run now saves two extra tables:
+
+- `confusion_pairs.csv` lists the observed true-to-predicted error pairs for each model, their counts, pooled error rates and equal-donor mean error rates.
+- `donor_confusion_pairs.csv` shows the same errors by held-out donor. Only observed mistakes are listed; an absent pair means no observed mistakes for that pair, not that the true class was necessarily present.
+
+Both tables use the number of held-out cells of the true type as the denominator. The equal-donor rate includes donors with that type even if they had no errors for the pair. For example, CD4 T → CD8 T is a different error from CD8 T → CD4 T.
+
+The HTML report shows up to ten pairs per model, ranked by error count. These are descriptive diagnostics of existing predictions, not a way to tune on test donors. When running `compare`, the tables appear in the `donor_held_out/` folder; they do not summarize repeated within-donor predictions. The older checked-in demonstration reports remain snapshots of their original version.
+
 ## Models and how to read the numbers
 
 The package has logistic regression, random forest and MLP baselines, plus an optional small Transformer (`pip install -e '.[transformer]'`). These are deliberately simple baselines. The Transformer is trained from scratch; it isn't a pretrained single-cell foundation model.

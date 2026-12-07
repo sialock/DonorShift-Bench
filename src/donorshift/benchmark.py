@@ -12,6 +12,7 @@ from sklearn.metrics import accuracy_score, recall_score, f1_score, precision_re
 
 from . import __version__
 from .data import load, take_rows
+from .errors import directional_errors
 from .models import AVAILABLE, predict_model
 from .preprocess import TrainOnlyHVG
 from .report import make_report
@@ -134,6 +135,9 @@ def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
     dm.to_csv(out / 'per_donor_metrics.csv', index=False, float_format='%.6f')
     cm.to_csv(out / 'per_class_metrics.csv', index=False, float_format='%.6f')
     pr.to_csv(out / 'predictions.csv', index=False, float_format='%.6f')
+    pairs, donor_errors = directional_errors(pr)
+    pairs.to_csv(out / 'confusion_pairs.csv', index=False, float_format='%.6f')
+    donor_errors.to_csv(out / 'donor_confusion_pairs.csv', index=False, float_format='%.6f')
     (out / 'summary.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding='utf-8')
     (out / 'fold_manifest.json').write_text(json.dumps(folds, indent=2, ensure_ascii=False), encoding='utf-8')
     env = dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__,
@@ -142,5 +146,5 @@ def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
                bootstrap_draws=n_bootstraps, transformer_epochs=transformer_epochs)
     (out / 'run_config.json').write_text(json.dumps(env, indent=2), encoding='utf-8')
     if make_html:
-        make_report(out, dm, cm, summary)
+        make_report(out, dm, cm, summary, confusion_pairs=pairs)
     return summary

@@ -31,6 +31,11 @@ def test_full_run_and_no_donor_leakage(tmp_path):
     assert len(preds) == 2*4*15
     assert preds.groupby(['model','cell_id']).size().eq(1).all()
     assert preds['confidence'].between(0,1).all()
+    pairs = pd.read_csv(dest/'confusion_pairs.csv')
+    per_donor = pd.read_csv(dest/'donor_confusion_pairs.csv')
+    assert pairs.n_errors.sum() == (~preds.correct).sum()
+    assert per_donor.n_errors.sum() == pairs.n_errors.sum()
+    assert 'Directional classification errors' in (dest/'report.html').read_text()
 
 
 def test_reproducible_metrics(tmp_path):

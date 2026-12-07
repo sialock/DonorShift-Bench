@@ -35,3 +35,14 @@ The protocols usually have different training-set sizes. In the bundled 8-donor 
 A patient contributing multiple specimens must remain grouped under one donor ID. Check cell-type annotation, missing labels, class support, technical batch effects and sample selection before interpreting any differences. Previously normalized or globally batch-corrected data may invalidate leakage claims. A successful test suite verifies software behavior, not biological validity or clinical use.
 
 The bundled example contains only synthetic cells. No real breast-cancer benchmark has been executed for this release. See [public-data notes](PUBLIC_DATA.md) for a reproducible route using Wu et al.'s GSE176078 atlas.
+
+## Directional error analysis (v0.2.2)
+
+For a model and true class A, the pooled A-to-B error rate is the number of
+held-out cells of type A predicted as B divided by all held-out cells of
+type A. The equal-donor rate averages that fraction across donors containing
+A, including zero-error donors. Donors without A are excluded. Only
+off-diagonal pairs with at least one error appear in the tables. The counts
+use unrounded predictions from the LODO run, and the analysis does not affect
+training, feature selection or hyperparameter settings. It is descriptive,
+not a test of statistical significance or evidence of cell-type identity.
