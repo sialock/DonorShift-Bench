@@ -19,7 +19,8 @@ def _fig_png(fig, filepath: Path):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
-def make_report(out: Path, donor_df: pd.DataFrame, class_df: pd.DataFrame, summary: dict):
+def make_report(out: Path, donor_df: pd.DataFrame, class_df: pd.DataFrame, summary: dict,
+                confusion_pairs: pd.DataFrame | None = None):
     names = sorted(summary['models'])
     donors = summary['donors']
     fig, ax = plt.subplots(figsize=(max(8, len(donors) * 0.85), 4.2))
@@ -66,6 +67,35 @@ def make_report(out: Path, donor_df: pd.DataFrame, class_df: pd.DataFrame, summa
                          f"<td>{m['mean_donor_macro_f1_present']:.3f}</td>"+
                          f"<td>{m['pooled_cell_accuracy']:.3f}</td></tr>")
     notes = ''.join(f'<li>{escape(s)}</li>' for s in summary['limitations'])
+    error_section = ''
+    if confusion_pairs is not None:
+        rows = []
+        for model in names:
+            top = confusion_pairs.loc[confusion_pairs.model == model].head(10)
+            for pair in top.itertuples(index=False):
+                rows.append(
+                    f'<tr><td>{escape(str(pair.model))}</td>'
+                    f'<td>{escape(str(pair.true_label))}</td>'
+                    f'<td>{escape(str(pair.predicted_label))}</td>'
+                    f'<td>{pair.n_errors} / {pair.true_class_support}</td>'
+                    f'<td>{pair.pooled_error_rate:.1%}</td>'
+                    f'<td>{pair.mean_donor_error_rate:.1%}</td></tr>'
+                )
+        body = (
+            '<table><thead><tr><th>Model</th><th>True type</th><th>Predicted type</th>'
+            '<th>Errors / true-class cells</th><th>Pooled rate</th>'
+            '<th>Mean donor rate</th></tr></thead><tbody>'
+            + ''.join(rows) + '</tbody></table>'
+            if rows else '<p>No misclassifications in these predictions.</p>'
+        )
+        error_section = (
+            '<section class="panel"><h2>Directional classification errors</h2>'
+            '<p>Up to ten error pairs per model, ranked by error count. Rates use '
+            'all held-out cells of the true class as the denominator. The mean donor '
+            'rate weights donors with that class equally, including zero-error donors.</p>'
+            + body + '<p>Full tables: <code>confusion_pairs.csv</code> and '
+            '<code>donor_confusion_pairs.csv</code>.</p></section>'
+        )
     page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DonorShift-Bench | {escape(summary['input_file'])}</title>
@@ -88,6 +118,7 @@ code{{background:#edf3ff;padding:3px 7px;border-radius:5px}} .pill{{color:#0e634
 <tbody>{''.join(html_rows)}</tbody></table></section>
 <section class="panel"><h2>Performance by held-out donor</h2><img alt="Donor accuracy" src="data:image/png;base64,{accuracy_img}"></section>
 <section class="panel"><h2>Cell-type performance</h2><img alt="Per-class recall" src="data:image/png;base64,{recall_img}"></section>
+{error_section}
 <section class="panel"><h2>Leakage controls</h2><p>Each donor appears only in testing for its outer fold.
 Gene detection, selection and transformations are fit on training donors only. All hyperparameters are fixed, without
 optimizing on the held-out donors. See <code>fold_manifest.json</code> for the selected genes in each fold.</p></section>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — 2026-12-07
+
+- Added directional confusion tables for held-out predictions, with pooled and equal-donor error rates.
+- Added the most frequent error pairs to the LODO HTML report and regression tests for unequal donor sizes and zero-error donors.
+- Model training, split logic and existing metric definitions are unchanged.
+
 ## 0.2.1 — 2026-11-18
 
 - Added `donorshift --version` to check the installed version from the command line.
