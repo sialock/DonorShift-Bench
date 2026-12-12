@@ -24,7 +24,7 @@ from . import __version__
 from .benchmark import benchmark
 from .data import load, take_rows
 from .models import AVAILABLE, predict_model
-from .preprocess import TrainOnlyHVG
+from .selector import fit_selector
 from .utils import sha256_file
 
 
@@ -151,7 +151,7 @@ def compare_protocols(input_path, output_dir, *, models=('logreg', 'random_fores
                       test_fraction=0.2, random_repeats=3,
                       donor_col='donor_id', label_col='cell_type', counts_layer=None,
                       transformer_epochs=10, make_html=True,
-                      dataset_kind='unspecified', accession=None):
+                      dataset_kind='unspecified', accession=None, feature_selection='hvg'):
     """Compare two distinct estimation targets, without tuning on held-out cells.
 
     LODO evaluates unseen donors; random splitting deliberately shares donors.
@@ -180,7 +180,8 @@ def compare_protocols(input_path, output_dir, *, models=('logreg', 'random_fores
                          top_genes=top_genes, min_cells=min_cells, seed=seed,
                          n_bootstraps=n_bootstraps, donor_col=donor_col,
                          label_col=label_col, counts_layer=counts_layer,
-                         transformer_epochs=transformer_epochs, make_html=make_html)
+                         transformer_epochs=transformer_epochs, make_html=make_html,
+                         feature_selection=feature_selection)
 
     donor_rows, class_rows, prediction_rows = [], [], []
     replicate_rows, manifests = [], []
@@ -192,8 +193,8 @@ def compare_protocols(input_path, output_dir, *, models=('logreg', 'random_fores
         y_train, y_test = data.labels[train_idx], data.labels[test_idx]
         if len(set(y_train)) < 2:
             raise ValueError('Random cell split has fewer than two training classes')
-        selector = TrainOnlyHVG(top_genes, min_cells)
-        X_train = selector.fit_transform(take_rows(data.X, train_idx))
+        selector, X_train = fit_selector(feature_selection, take_rows(data.X, train_idx),
+                                         y_train, top_genes, min_cells)
         X_test = selector.transform(take_rows(data.X, test_idx))
         train_donors = sorted(set(data.donor_ids[train_idx]))
         test_donors = sorted(set(data.donor_ids[test_idx]))
@@ -207,7 +208,7 @@ def compare_protocols(input_path, output_dir, *, models=('logreg', 'random_fores
             train_ids_sha256=_sha_of_ids(data.cell_ids[train_idx]),
             test_ids_sha256=_sha_of_ids(data.cell_ids[test_idx]),
             selected_genes=data.gene_names[selector.selected_indices_].tolist(),
-            feature_selection_train_only=True,
+            feature_selection_train_only=True, feature_selection=feature_selection,
             train_label_counts={str(k): int(v) for k, v in zip(*np.unique(y_train, return_counts=True))},
             test_label_counts={str(k): int(v) for k, v in zip(*np.unique(y_test, return_counts=True))},
         ))
@@ -294,7 +295,8 @@ def compare_protocols(input_path, output_dir, *, models=('logreg', 'random_fores
         random_test_fraction_requested=test_fraction,
         lodo_evaluation='leave-one-donor-out',
         random_evaluation='within-donor cell split; train and test donors overlap by design',
-        preprocessing='HVG detection and selection on training cells only, then independent total-count normalization',
+        preprocessing=f'{feature_selection} selection on training cells only, total-count/10k log1p',
+        feature_selection=feature_selection,
         interpretation=('Random-minus-held-out difference is descriptive. Different training sizes, '
                         'test composition and donor overlap prevent causal interpretation.'),
         comparisons=comparison_rows,

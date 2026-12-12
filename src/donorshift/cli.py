@@ -8,6 +8,7 @@ from .benchmark import benchmark
 from .compare import compare_protocols
 from .data import load
 from .models import AVAILABLE
+from .nested import run_nested
 from .synthetic import save_synthetic
 
 
@@ -32,6 +33,7 @@ def build_parser():
             sp.add_argument('--output', default='results/benchmark')
             sp.add_argument('--models', nargs='+', choices=AVAILABLE, default=['logreg', 'random_forest'])
             sp.add_argument('--top-genes', type=int, default=48)
+            sp.add_argument('--feature-selection', choices=['hvg', 'anova'], default='hvg')
             sp.add_argument('--min-cells', type=int, default=3)
             sp.add_argument('--seed', type=int, default=42)
             sp.add_argument('--bootstrap', type=int, default=1000)
@@ -42,6 +44,14 @@ def build_parser():
                 sp.add_argument('--random-repeats', type=int, default=3)
                 sp.add_argument('--dataset-kind', choices=['unspecified', 'synthetic', 'public', 'other'], default='unspecified')
                 sp.add_argument('--accession', help='Dataset accession or stable public identifier')
+    nested = sub.add_parser('nested', help='Experimental nested donor CV for RF and count profiles')
+    nested.add_argument('--input', required=True)
+    nested.add_argument('--output', default='results/nested')
+    nested.add_argument('--donor-col', default='donor_id')
+    nested.add_argument('--label-col', default='cell_type')
+    nested.add_argument('--counts-layer', default=None)
+    nested.add_argument('--top-genes', type=int, default=48)
+    nested.add_argument('--seed', type=int, default=42)
     return parser
 
 
@@ -67,16 +77,23 @@ def main(argv=None):
                 counts_layer=args.counts_layer,
                 transformer_epochs=args.transformer_epochs, make_html=not args.no_html,
                 dataset_kind=args.dataset_kind, accession=args.accession,
+                feature_selection=args.feature_selection,
             )
             print(f'Split comparison complete: {args.output}/comparison.csv')
             print(json.dumps(summary['comparisons'], indent=2))
+        elif args.command == 'nested':
+            summary = run_nested(args.input, args.output, top_genes=args.top_genes,
+                                 seed=args.seed, donor_col=args.donor_col,
+                                 label_col=args.label_col, counts_layer=args.counts_layer)
+            print(summary.to_string())
         elif args.command == 'run':
             s = benchmark(args.input, args.output, models=args.models,
                           top_genes=args.top_genes, min_cells=args.min_cells,
                           seed=args.seed, n_bootstraps=args.bootstrap,
                           donor_col=args.donor_col, label_col=args.label_col,
                           counts_layer=args.counts_layer,
-                          transformer_epochs=args.transformer_epochs, make_html=not args.no_html)
+                          transformer_epochs=args.transformer_epochs, make_html=not args.no_html,
+                          feature_selection=args.feature_selection)
             print(f"Benchmark complete: {args.output}/report.html")
             print(json.dumps(s['models'], indent=2))
     except (ValueError, RuntimeError, FileNotFoundError, ImportError) as exc:

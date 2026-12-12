@@ -1,0 +1,57 @@
+{
+  "cohorts": [
+    {
+      "scenario": "reference",
+      "seed": 2001,
+      "sha256": "5f28eba71125748f02f352491fa4cef85ee00ad319873d463c3b46b99f028c4d",
+      "donors": 6,
+      "prediction_rows": 960,
+      "split_audit": "passed"
+    },
+    {
+      "scenario": "batch_shift",
+      "seed": 2002,
+      "sha256": "e6db99f25d2b6585b1b336a04053c3ae119aaa2cf3ea6e016e42aae592961315",
+      "donors": 6,
+      "prediction_rows": 960,
+      "split_audit": "passed"
+    },
+    {
+      "scenario": "dropout",
+      "seed": 2003,
+      "sha256": "55cd120b2ac2d31e21401627a563c914a9e14b7fbe82928453610c4561058c44",
+      "donors": 6,
+      "prediction_rows": 960,
+      "split_audit": "passed"
+    },
+    {
+      "scenario": "imbalance",
+      "seed": 2004,
+      "sha256": "a7be42b9742b7b7aea13226e0c3ab3a466fe712fcbdba96d4530bbb8fb4812d9",
+      "donors": 6,
+      "prediction_rows": 960,
+      "split_audit": "passed"
+    },
+    {
+      "scenario": "combined_hard",
+      "seed": 2005,
+      "sha256": "841e0ed5fc40a83f25208cc30b57755339d7304b56c581e6d11328786f795b9c",
+      "donors": 6,
+      "prediction_rows": 960,
+      "split_audit": "passed"
+    }
+  ],
+  "complete": true,
+  "environment": {
+    "python": "3.13.5",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0",
+    "scipy": "1.17.0"
+  },
+  "nested_vs_rf_mean_delta": 0.04083333333333333,
+  "descriptive_cohort_bootstrap_95": [
+    0.014999999999999968,
+    0.07416666666666669
+  ]
+}

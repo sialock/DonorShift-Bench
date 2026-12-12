@@ -46,3 +46,9 @@ off-diagonal pairs with at least one error appear in the tables. The counts
 use unrounded predictions from the LODO run, and the analysis does not affect
 training, feature selection or hyperparameter settings. It is descriptive,
 not a test of statistical significance or evidence of cell-type identity.
+
+## Experimental methods (v0.3.0)
+
+The optional ANOVA selector ranks eligible genes by the class F statistic computed after independent library-size normalization and log1p, using training cells and labels only. The default HVG heuristic is unchanged. The continuous Transformer uses train-only per-gene centering/scaling, gene-specific identity and expression embeddings, one attention encoder and mean pooling. It is not pretrained.
+
+The nested command uses outer leave-one-donor-out and three grouped inner splits. ANOVA is fit again within each inner training split and the outer refit. It selects among RF, donor-balanced class count profiles and their equal-score mixture by mean inner donor accuracy, then macro F1, then fixed candidate order. The class profiles average selected-count proportions equally across donors with nonzero class-specific profiles, shrink 10% toward uniform proportions, and use a fixed effective-count score of 20. This is a heuristic, not a calibrated probabilistic expression model. Zero selected counts yield uniform count-profile scores. The procedure requires at least four donors and at least two training classes per inner split; the profiles densify selected columns. Refer to experiments/README.md for the synthetic validation limitations.

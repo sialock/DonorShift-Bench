@@ -1,0 +1,75 @@
+{
+  "cohorts": [
+    [
+      "reference",
+      2001
+    ],
+    [
+      "batch_shift",
+      2002
+    ],
+    [
+      "dropout",
+      2003
+    ],
+    [
+      "imbalance",
+      2004
+    ],
+    [
+      "combined_hard",
+      2005
+    ]
+  ],
+  "scenarios": {
+    "reference": {
+      "marker": 10.0,
+      "donor_sd": 0.22,
+      "dropout": 0.0,
+      "alpha": 5.0,
+      "marker_shift": 0.0
+    },
+    "batch_shift": {
+      "marker": 10.0,
+      "donor_sd": 0.85,
+      "dropout": 0.0,
+      "alpha": 5.0,
+      "marker_shift": 0.0
+    },
+    "dropout": {
+      "marker": 10.0,
+      "donor_sd": 0.22,
+      "dropout": 0.35,
+      "alpha": 5.0,
+      "marker_shift": 0.0
+    },
+    "imbalance": {
+      "marker": 10.0,
+      "donor_sd": 0.22,
+      "dropout": 0.0,
+      "alpha": 0.6,
+      "marker_shift": 0.0
+    },
+    "combined_hard": {
+      "marker": 4.0,
+      "donor_sd": 0.85,
+      "dropout": 0.35,
+      "alpha": 0.6,
+      "marker_shift": 0.5
+    }
+  },
+  "primary": "equal-donor accuracy",
+  "secondary": [
+    "macro F1",
+    "MCC"
+  ],
+  "top_genes": 48,
+  "outer": "LODO",
+  "inner": "3-fold GroupKFold",
+  "candidates": [
+    "RF",
+    "count_profile",
+    "ensemble"
+  ],
+  "model_seed": 42
+}

@@ -22,3 +22,5 @@ jobs:
       - run: donorshift run --input /tmp/synthetic_sc_counts.csv --output /tmp/donor_result --models logreg --top-genes 16 --bootstrap 100
       - run: donorshift compare --input /tmp/synthetic_sc_counts.csv --output /tmp/comparison_result --models logreg --top-genes 16 --bootstrap 100 --random-repeats 2 --dataset-kind synthetic
       - run: test -s /tmp/comparison_result/comparison.csv
+      - run: donorshift nested --input /tmp/synthetic_sc_counts.csv --output /tmp/nested_result --top-genes 16
+      - run: test -s /tmp/nested_result/summary.csv
