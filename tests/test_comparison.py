@@ -127,3 +127,12 @@ def test_cli_compare_smoke(tmp_path):
                  '--models', 'logreg', '--top-genes', '12', '--bootstrap', '100',
                  '--random-repeats', '1', '--dataset-kind', 'synthetic', '--no-html']) == 0
     assert (out / 'comparison.csv').is_file()
+
+def test_anova_compare_records_selector(tmp_path):
+    out = tmp_path / 'anova'
+    result = compare_protocols(_example(tmp_path), out, models=['logreg'],
+                               top_genes=12, n_bootstraps=100,
+                               random_repeats=1, make_html=False, feature_selection='anova')
+    assert result['feature_selection'] == 'anova'
+    assert json.loads((out / 'donor_held_out' / 'summary.json').read_text())['feature_selection'] == 'anova'
+    assert json.loads((out / 'random_split_manifest.json').read_text())[0]['feature_selection'] == 'anova'

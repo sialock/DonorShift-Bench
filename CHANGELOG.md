@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-12
+
+- Added opt-in, train-only ANOVA gene selection to run and compare.
+- Added an experimental continuous-expression Transformer without replacing the original baseline.
+- Added nested donor CV for RF, donor-balanced count profiles and their equal-score ensemble.
+- Added synthetic experiment snapshots, reproduction code and tests. No real-patient validation is claimed.
+
 ## 0.2.2 — 2026-12-07
 
 - Added directional confusion tables for held-out predictions, with pooled and equal-donor error rates.

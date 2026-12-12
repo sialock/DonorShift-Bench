@@ -14,7 +14,7 @@ from . import __version__
 from .data import load, take_rows
 from .errors import directional_errors
 from .models import AVAILABLE, predict_model
-from .preprocess import TrainOnlyHVG
+from .selector import fit_selector
 from .report import make_report
 from .utils import sha256_file
 
@@ -31,7 +31,7 @@ def _bootstrap_mean_ci(values, rng, n_bootstraps=1000):
 def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
               top_genes=48, min_cells=3, seed=42, n_bootstraps=1000,
               donor_col='donor_id', label_col='cell_type', counts_layer=None,
-              transformer_epochs=10, make_html=True):
+              transformer_epochs=10, make_html=True, feature_selection='hvg'):
     """Run strict leave-one-donor-out evaluation.
 
     The feature selector is instantiated and fit independently inside each fold
@@ -58,8 +58,8 @@ def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
         y_train, y_test = data.labels[train_idx], data.labels[test_idx]
         if len(set(y_train)) < 2:
             raise ValueError(f'Fold {held_out}: training donors have only one cell type')
-        selected = TrainOnlyHVG(top_genes, min_cells)
-        Xtr = selected.fit_transform(take_rows(data.X, train_idx))
+        selected, Xtr = fit_selector(feature_selection, take_rows(data.X, train_idx),
+                                     y_train, top_genes, min_cells)
         Xte = selected.transform(take_rows(data.X, test_idx))
         unseen_labels = sorted(set(y_test) - set(y_train))
         folds.append(dict(held_out_donor=held_out, train_donors=train_donors,
@@ -68,7 +68,7 @@ def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
                           selected_genes=data.gene_names[selected.selected_indices_].tolist(),
                           train_label_counts={str(k): int(v) for k,v in zip(*np.unique(y_train, return_counts=True))},
                           test_only_classes=unseen_labels,
-                          train_only_fit=True))
+                          feature_selection=feature_selection, train_only_fit=True))
         for model_idx, model_name in enumerate(names):
             # Different but deterministic seeds per model/fold.
             model_seed = seed + fold_no * 1009 + model_idx * 7919
@@ -122,7 +122,8 @@ def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
                    n_cells=int(len(data.labels)), n_genes=int(len(data.gene_names)),
                    n_donors=len(donor_values), n_classes=len(global_labels),
                    donors=donor_values, classes=global_labels, models=summary_models,
-                   evaluation='leave-one-donor-out', preprocessing='per-fold train-only dispersion HVG, total-count/10k log1p',
+                   evaluation='leave-one-donor-out', preprocessing=f'per-fold train-only {feature_selection}, total-count/10k log1p',
+                   feature_selection=feature_selection,
                    model_hyperparameters='Fixed; see src/donorshift/models.py; not tuned on held-out donors',
                    confidence_note='Maximum predicted class probability; uncalibrated, not clinical confidence',
                    bootstrap_note='Donor-cluster percentile bootstrap across held-out donor accuracies; descriptive',
@@ -143,7 +144,8 @@ def benchmark(input_path, output_dir, models=('logreg', 'random_forest'),
     env = dict(python=platform.python_version(), numpy=np.__version__, pandas=pd.__version__,
                sklearn=sklearn.__version__, scipy=scipy.__version__, donorshift=__version__, seed=seed,
                models=names, top_genes=top_genes, min_cells=min_cells,
-               bootstrap_draws=n_bootstraps, transformer_epochs=transformer_epochs)
+               bootstrap_draws=n_bootstraps, transformer_epochs=transformer_epochs,
+               feature_selection=feature_selection)
     (out / 'run_config.json').write_text(json.dumps(env, indent=2), encoding='utf-8')
     if make_html:
         make_report(out, dm, cm, summary, confusion_pairs=pairs)

@@ -126,11 +126,48 @@ Both tables use the number of held-out cells of the true type as the denominator
 
 The HTML report shows up to ten pairs per model, ranked by error count. These are descriptive diagnostics of existing predictions, not a way to tune on test donors. When running `compare`, the tables appear in the `donor_held_out/` folder; they do not summarize repeated within-donor predictions. The older checked-in demonstration reports remain snapshots of their original version.
 
+## Experimental models (v0.3.0)
+
+The original HVG selector and four models are still available with the same default settings. To try supervised gene selection, add `--feature-selection anova` to `run` or `compare`. ANOVA uses only the training labels in each split; it is not a significance test for differential expression.
+
+To try continuous-expression gene tokens instead of the original quantized Transformer, install the optional PyTorch dependencies and use:
+
+```bash
+python -m pip install -e '.[transformer]'
+donorshift run --input examples/data/synthetic_sc_counts.csv \
+  --output results/continuous --models transformer_continuous \
+  --feature-selection anova --top-genes 48
+```
+
+The new Transformer is still a small experimental baseline and can be memory-intensive (quadratic attention in the selected genes). It uses no pretrained weights.
+
+The nested benchmark compares random forest, donor-balanced count profiles and their equal-score mixture. It needs at least four donors and keeps all candidate selection inside the outer training donors:
+
+```bash
+donorshift nested --input examples/data/synthetic_sc_counts.csv \
+  --output results/nested --top-genes 48
+```
+
+It writes `metrics.csv`, `predictions.csv`, `summary.csv`, `audit.json` and `run_config.json`. The latter two record split membership, selected genes, model choices and provenance. The scores are not calibrated probabilities.
+
+### Synthetic development results
+
+Five simulated cohorts (30 outer donor folds, 1,200 cells) gave the following equal-donor means:
+
+| Candidate | Accuracy | Macro F1 | Worst donor accuracy |
+| --- | ---: | ---: | ---: |
+| RF + ANOVA | 85.33% | 82.25% | 20.00% |
+| Donor-balanced count profile | 89.50% | 85.47% | 42.50% |
+| Equal-score ensemble | 89.42% | 85.54% | 40.00% |
+| Nested selection | 89.42% | 85.45% | 40.00% |
+
+These are snapshots from the development experiments, not patient results or a claim that the new model is universally better. The fixed candidates were evaluated on the same simulated cohorts; nested selection did not choose on outer test labels. See [the experiment notes](experiments/README.md) for reproducibility, results and limitations. The baseline benchmark remains unchanged by default.
+
 ## Models and how to read the numbers
 
 The package has logistic regression, random forest and MLP baselines, plus an optional small Transformer (`pip install -e '.[transformer]'`). These are deliberately simple baselines. The Transformer is trained from scratch; it isn't a pretrained single-cell foundation model.
 
-Each model uses fixed hyperparameters. The code does not tune them against the held-out donor. The feature selection step uses a straightforward dispersion score after library-size normalization and `log1p`, **not** Scanpy's batch-aware or Seurat's HVG procedure.
+Each model uses fixed hyperparameters. The code does not tune them against the held-out donor. The default feature selection step uses a straightforward dispersion score after library-size normalization and `log1p`, **not** Scanpy's batch-aware or Seurat's HVG procedure.
 
 Scores are reported per donor because a pooled accuracy can hide poor performance on a smaller patient sample. Random-split repetitions can test some of the same cells more than once, so those repetitions shouldn't be treated as independent test cohorts. The difference between the two protocols is descriptive: changes in donor representation, training-set size, class balance and biology can all contribute.
 

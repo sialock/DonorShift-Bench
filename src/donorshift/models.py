@@ -7,7 +7,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from scipy import sparse
 
-AVAILABLE = ('logreg', 'random_forest', 'mlp', 'transformer')
+AVAILABLE = ('logreg', 'random_forest', 'mlp', 'transformer', 'transformer_continuous')
 
 
 def make_sklearn_model(name: str, seed=42):
@@ -28,6 +28,9 @@ def make_sklearn_model(name: str, seed=42):
 def predict_model(name, X_train, y_train, X_test, seed=42, transformer_epochs=10):
     if name == 'transformer':
         return _transformer_predict(X_train, y_train, X_test, seed, transformer_epochs)
+    if name == 'transformer_continuous':
+        from .continuous_transformer import predict
+        return predict(X_train, y_train, X_test, seed, transformer_epochs)
     model = make_sklearn_model(name, seed)
     model.fit(X_train, y_train)
     pred = model.predict(X_test)

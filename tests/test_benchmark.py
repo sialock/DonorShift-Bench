@@ -88,3 +88,13 @@ def test_heldout_counts_do_not_change_selected_genes(tmp_path):
     old_d04 = next(x for x in old if x['held_out_donor']=='D04')
     new_d04 = next(x for x in new if x['held_out_donor']=='D04')
     assert old_d04['selected_genes'] == new_d04['selected_genes']
+
+def test_anova_run_records_selector(tmp_path):
+    inp = _input(tmp_path)
+    dest = tmp_path / 'anova'
+    result = benchmark(inp, dest, models=['logreg'], top_genes=12,
+                       n_bootstraps=100, make_html=False, feature_selection='anova')
+    assert result['feature_selection'] == 'anova'
+    manifest = json.loads((dest / 'fold_manifest.json').read_text())
+    assert all(f['feature_selection'] == 'anova' for f in manifest)
+    assert all(f['held_out_donor'] not in f['train_donors'] for f in manifest)
